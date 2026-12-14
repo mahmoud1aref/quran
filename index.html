@@ -164,11 +164,15 @@ function bearing(){const[,la,lo]=G[gi],a=21.4225,b=39.8262,d=b-lo;return fix(ata
 function qibla(){q=bearing();let s='<circle class="ring" cx="150" cy="150" r="140"/>';for(let a=0;a<360;a+=30)s+=`<line class="tk" x1="150" y1="${a%90?14:10}" x2="150" y2="${a%90?22:26}" transform="rotate(${a} 150 150)"/>`;
 s+='<text class="lt" x="150" y="52">ش</text><text class="lt" x="258" y="156">ق</text><text class="lt" x="150" y="260">ج</text><text class="lt" x="42" y="156">غ</text>';
 s+=`<g transform="rotate(${q} 150 150)"><line class="ray" x1="150" y1="150" x2="150" y2="70"/><rect class="gold" x="136" y="62" width="28" height="28" rx="4"/></g><circle cx="150" cy="150" r="5" class="gold"/>`;
-$('#dial').innerHTML=s;$('#dial').style.transform='';$('#qd').textContent=ar(Math.round(q))+'°';$('#cw').classList.remove('ok');$('#qs').textContent='ثبّت الجهاز أفقياً ثم شغّل البوصلة.'}
-function setH(h){$('#dial').style.transform=`rotate(${-h}deg)`;const d=((q-h)+540)%360-180,ok=Math.abs(d)<5;$('#cw').classList.toggle('ok',ok);$('#qs').textContent=ok?'أنت الآن في اتجاه القبلة':'لف الجهاز حتى يصل رمز الكعبة إلى السهم في الأعلى'}
-$('#sc').onclick=async()=>{try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0;
-const f=e=>{const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute')?360-e.alpha:null);if(h!=null)setH(h)};
-addEventListener('deviceorientationabsolute',f,true);addEventListener('deviceorientation',f,true);$('#qs').textContent='جارٍ قراءة حساس الاتجاه…'}catch(e){$('#qs').textContent='تعذّر تشغيل البوصلة على هذا الجهاز أو المتصفح. استخدم الزاوية الموضحة أعلاه.'}};
+$('#dial').innerHTML=s;$('#dial').style.transform='';$('#qd').textContent=ar(Math.round(q))+'°';$('#cw').classList.remove('ok');$('#qs').textContent='أمسك الموبايل أفقياً بعيداً عن المعادن والمغناطيس، ثم شغّل البوصلة وحرّكه على شكل ٨ لمعايرته.'}
+let sx=0,sy=0,got=false;
+function setH(h){if(!got){sx=sin(h);sy=cos(h)}else{sx=sx*.8+sin(h)*.2;sy=sy*.8+cos(h)*.2}got=true;const s=fix(atan2(sx,sy),360);$('#dial').style.transform=`rotate(${-s}deg)`;const d=((q-s)+540)%360-180,ok=Math.abs(d)<5;$('#cw').classList.toggle('ok',ok);$('#qs').textContent=(ok?'أنت الآن في اتجاه القبلة':'لف الجهاز حتى يصل رمز الكعبة إلى السهم في الأعلى')+' (اتجاهك '+ar(Math.round(s))+'°)'}
+let on=false;
+$('#sc').onclick=async()=>{if(on)return;try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0;
+const f=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute')){if(e.beta!=null&&e.gamma!=null){const a=e.alpha*D2R,b=e.beta*D2R,g=e.gamma*D2R,rA=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g),rB=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);h=fix(atan2(rA,rB),360)}else h=fix(360-e.alpha,360)}
+if(h!=null)setH(fix(h+5,360))};
+addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',f,true);on=true;got=false;$('#qs').textContent='جارٍ قراءة حساس الاتجاه…';
+setTimeout(()=>{if(!got)$('#qs').textContent='لا توجد قراءات من حساس الاتجاه. غالباً جهازك (مثل اللابتوب) لا يحتوي على بوصلة. افتح التطبيق من موبايل، وتأكد أن إذن الحساسات مفعّل في المتصفح.'},3000)}catch(e){$('#qs').textContent='تعذّر تشغيل البوصلة. اسمح للمتصفح باستخدام حساسات الحركة والاتجاه ثم أعد المحاولة.'}};
 /* ---------- التشغيل ---------- */
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 sync();prayer();list();az();qibla();show();
